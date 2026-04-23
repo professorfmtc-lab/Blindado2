@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Avaliação Blindada v3.0</title>
+    <style>
+        :root { --primary: #2c3e50; --bg: #ecf0f1; --accent: #e74c3c; --success: #27ae60; }
+        
+        body { 
+            font-family: 'Segoe UI', sans-serif; background: var(--bg); 
+            margin: 0; display: flex; justify-content: center; padding: 20px;
+            user-select: none; -webkit-user-select: none;
+        }
+
+        #quiz-container { 
+            background: white; padding: 30px; border-radius: 12px; width: 100%; max-width: 800px;
+            position: relative; transition: filter 0.2s;
+        }
+
+        /* Ecrã de Bloqueio Fatal */
+        #lockScreen { 
+            display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; 
+            background: white; z-index: 10000; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+        }
+
+        .step { display: none; }
+        .step.active { display: block; }
+
+        /* Estilo das Perguntas */
+        .question-title { font-weight: bold; font-size: 1.2rem; color: var(--primary); margin-bottom: 15px; display: block; }
+        .options label { display: block; padding: 15px; background: #f8f9fa; border: 2px solid #dcdde1; border-radius: 8px; margin-bottom: 10px; cursor: pointer; }
+
+        #timer-bar { height: 10px; background: var(--accent); width: 100%; transition: width 1s linear; margin-bottom: 20px; border-radius: 5px; }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+<div id="lockScreen">
+    <h1 style="color:var(--accent); font-size: 3rem;">🚨 TESTE ANULADO</h1>
+    <p style="font-size: 1.2rem; padding: 0 20px;">
+        <strong>Tentativa de Ecrã Dividido (Split Screen) ou Multitarefa detetada.</strong>
+    </p>
+    <div style="font-size: 5rem; font-weight: bold; color: var(--accent);">0</div>
+    <button onclick="location.reload()" style="padding: 15px 30px; background: var(--primary); color: white; border: none; border-radius: 8px; cursor: pointer;">Tentar Novamente</button>
+</div>
+
+<div id="quiz-container">
+    <div id="timer-bar" style="display:none;"></div>
+
+    <div id="intro" class="step active">
+        <h2>Avaliação Aula 1 - Alta Segurança</h2>
+        <p><strong>Aviso:</strong> O uso de Split Screen, Circle to Search ou mudar de app anula o teste com ZERO.</p>
+        <input type="text" id="nome" placeholder="Nome Completo" style="width:90%; padding:15px; margin-bottom:20px; border: 1px solid #ccc;">
+        <button onclick="iniciar()" style="width:100%; padding:20px; background:var(--success); color:white; font-weight:bold; border:none; border-radius:8px;">INICIAR EXAME</button>
+    </div>
+
+    <form id="quizForm" onsubmit="return false;">
+        <div class="step" id="q1">
+            <span class="question-title">1. O que distingue o Estado do Tempo do Clima?</span>
+            <div class="options">
+                <label><input type="radio" name="r1" value="0"> O Tempo é longo e o Clima curto.</label>
+                <label><input type="radio" name="r1" value="1"> O Tempo é momentâneo, o Clima é um padrão de 30 anos.</label>
+                <label><input type="radio" name="r1" value="0"> São conceitos iguais.</label>
+            </div>
+            <button type="button" onclick="proxima(1)" style="float:right; padding:15px 30px; background:var(--primary); color:white; border-radius:5px;">Próxima</button>
+        </div>
+        </form>
+</div>
+
+<script>
+    let testeAtivo = false;
+    let originalWidth = window.innerWidth;
+    let originalHeight = window.innerHeight;
+
+    function iniciar() {
+        if(document.getElementById('nome').value === "") { alert("Identifica-te!"); return; }
+        
+        testeAtivo = true;
+        document.getElementById('intro').classList.remove('active');
+        document.getElementById('q1').classList.add('active');
+        document.getElementById('timer-bar').style.display = 'block';
+
+        // 1. Detetar Saída (Blur)
+        window.onblur = () => { if(testeAtivo) anular(); };
+
+        // 2. DETETAR SPLIT SCREEN (Mudança de tamanho de janela)
+        window.onresize = () => {
+            if(testeAtivo) {
+                let diffWidth = Math.abs(window.innerWidth - originalWidth);
+                let diffHeight = Math.abs(window.innerHeight - originalHeight);
+                
+                // Se o ecrã mudar mais de 50px (típico de quando se abre outra app ao lado)
+                if(diffWidth > 50 || diffHeight > 50) {
+                    anular();
+                }
+            }
+        };
+
+        // 3. Bloqueio de Toque Longo (Para travar menus de sistema)
+        document.addEventListener('touchstart', (e) => {
+            if(testeAtivo) {
+                window.safetyTimer = setTimeout(() => {
+                    document.getElementById('quiz-container').style.filter = 'blur(40px)';
+                }, 300);
+            }
+        }, {passive: true});
+
+        document.addEventListener('touchend', () => {
+            clearTimeout(window.safetyTimer);
+            document.getElementById('quiz-container').style.filter = 'none';
+        });
+    }
+
+    function proxima(n) {
+        // Lógica de mudar pergunta...
+        document.getElementById('q'+n).classList.remove('active');
+        // Se n < 15, mostra n+1...
+    }
+
+    function anular() {
+        testeAtivo = false;
+        document.getElementById('quiz-container').style.display = 'none';
+        document.getElementById('lockScreen').style.display = 'flex';
+    }
+</script>
+</body>
+</html>
